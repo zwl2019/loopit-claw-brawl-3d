@@ -279,9 +279,52 @@ const bedMesh = new THREE.Mesh(
 bedMesh.position.y = -0.35;
 scene.add(bedMesh);
 
+function makeArcadeWallTex() {
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 512;
+  const c = cv.getContext('2d');
+  const g = c.createLinearGradient(0, 0, 0, 512);
+  g.addColorStop(0, '#12062e'); g.addColorStop(0.55, '#240b4c'); g.addColorStop(1, '#0d193f');
+  c.fillStyle = g; c.fillRect(0, 0, 512, 512);
+  c.strokeStyle = 'rgba(0, 245, 255, 0.16)'; c.lineWidth = 2;
+  for (let i = 0; i <= 512; i += 32) {
+    c.beginPath(); c.moveTo(i, 0); c.lineTo(i, 512); c.stroke();
+    c.beginPath(); c.moveTo(0, i); c.lineTo(512, i); c.stroke();
+  }
+  c.fillStyle = 'rgba(255, 46, 147, 0.22)';
+  c.beginPath(); c.arc(256, 180, 120, 0, Math.PI * 2); c.fill();
+  c.strokeStyle = '#ffd500'; c.lineWidth = 5;
+  c.strokeRect(86, 134, 340, 56);
+  c.fillStyle = '#ffd500'; c.font = '900 32px system-ui, sans-serif';
+  c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillText('TOKYO UFO CLAW', 256, 162);
+  const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
+  return tx;
+}
+const backWallMesh = new THREE.Mesh(
+  new THREE.PlaneGeometry(8.2, 6.4),
+  new THREE.MeshBasicMaterial({ map: makeArcadeWallTex() })
+);
+backWallMesh.position.set(0, 2.75, -3.55);
+scene.add(backWallMesh);
+
+function makeTurntableTex() {
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 512;
+  const c = cv.getContext('2d');
+  c.fillStyle = '#241254'; c.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 8; i++) {
+    c.fillStyle = i % 2 === 0 ? 'rgba(0,245,255,0.14)' : 'rgba(255,46,147,0.12)';
+    c.beginPath(); c.moveTo(256, 256); c.arc(256, 256, 248, (i / 8) * Math.PI * 2, ((i + 1) / 8) * Math.PI * 2); c.closePath(); c.fill();
+  }
+  c.strokeStyle = '#ffd500'; c.lineWidth = 8;
+  c.beginPath(); c.arc(256, 256, 236, 0, Math.PI * 2); c.stroke();
+  c.strokeStyle = '#00f5ff'; c.lineWidth = 4;
+  c.beginPath(); c.arc(256, 256, 152, 0, Math.PI * 2); c.stroke();
+  const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
+  return tx;
+}
 const turntable = new THREE.Mesh(
   new THREE.CylinderGeometry(3.35, 3.45, 0.16, 48),
-  new THREE.MeshPhysicalMaterial({ color: 0x27175c, metalness: 0.45, roughness: 0.2, clearcoat: 1.0 })
+  new THREE.MeshPhysicalMaterial({ map: makeTurntableTex(), metalness: 0.4, roughness: 0.2, clearcoat: 1.0 })
 );
 turntable.position.y = 0.04;
 scene.add(turntable);
@@ -297,7 +340,16 @@ const chuteHole = new THREE.Mesh(
   new THREE.BoxGeometry(1.45, 0.48, 0.52),
   new THREE.MeshBasicMaterial({ color: 0x05020d })
 );
-chuteGroup.add(chuteRim, chuteHole);
+const chSignCv = document.createElement('canvas'); chSignCv.width = 256; chSignCv.height = 64;
+const chCtx = chSignCv.getContext('2d');
+chCtx.fillStyle = '#ffd500'; chCtx.fillRect(0, 0, 256, 64);
+chCtx.fillStyle = '#190836'; chCtx.font = '900 28px system-ui, sans-serif';
+chCtx.textAlign = 'center'; chCtx.textBaseline = 'middle';
+chCtx.fillText('PRIZE CHUTE', 128, 34);
+const chSignTex = new THREE.CanvasTexture(chSignCv); chSignTex.colorSpace = THREE.SRGBColorSpace;
+const chSign = new THREE.Mesh(new THREE.PlaneGeometry(1.52, 0.34), new THREE.MeshBasicMaterial({ map: chSignTex }));
+chSign.position.set(0, 0.01, 0.385);
+chuteGroup.add(chuteRim, chuteHole, chSign);
 scene.add(chuteGroup);
 
 [[-3.8, -3.5], [3.8, -3.5], [-3.8, 3.2], [3.8, 3.2]].forEach(([px, pz], i) => {
@@ -798,7 +850,7 @@ function stepCabinet(dt) {
         hitStop = 0.04; camShake = 0.24;
         if (b.held && !a.held) {
           a.held = b.held; b.held = null; a.held.heldBy = a; a.steals++;
-          spawnCashPopup(ax, a.y, az, '⚡ STOLEN!', '#00f5ff');
+          spawnCashPopup(ax, a.y, az, '⚡ STOLEN!', '#00f5ff'); spawnChuteCoins();
         } else if (a.held && !b.held) {
           b.held = a.held; a.held = null; b.held.heldBy = b; b.steals++;
           spawnCashPopup(bx, b.y, bz, '⚡ STOLEN!', '#ff2e93');
